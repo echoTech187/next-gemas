@@ -10,22 +10,35 @@
 
 **NEXT GEMAS (2027)** adalah purwarupa *Web-Based Management & Clinical Operations Dashboard* untuk mentransformasi Program GEMAS dari pencatatan berbasis kunjungan (*visit-based*) menjadi sistem pemantauan berbasis populasi dan risiko (*population & risk-based*) dengan alur rujukan tertutup (*closed-loop*), selaras dengan **Juknis Implementasi Klinis** dan **Policy Brief 6 Domain**.
 
+![Dashboard Eksekutif & 6 Indikator Kunci NEXT GEMAS 2027](docs/screenshots/02-dashboard.png)
+
 ---
 
 ## Daftar Isi
 
-1. [Ringkasan & Ruang Lingkup](#1-ringkasan--ruang-lingkup)
-2. [Masalah yang Diselesaikan (Baseline S1 2026 vs Target 2027)](#2-masalah-yang-diselesaikan-baseline-s1-2026-vs-target-2027)
-3. [Fitur Utama](#3-fitur-utama)
-4. [Arsitektur Akses (8 Peran RBAC) & Akun Demo](#4-arsitektur-akses-8-peran-rbac--akun-demo)
-5. [Cara Menjalankan (Quick Start)](#5-cara-menjalankan-quick-start)
-6. [Struktur Repositori & Dependensi](#6-struktur-repositori--dependensi)
-7. [Privasi & Kepatuhan Regulasi](#7-privasi--kepatuhan-regulasi)
-8. [Riwayat Pembaruan (Changelog)](#8-riwayat-pembaruan-changelog)
+1. [Tampilan Aplikasi (Screenshots)](#1-tampilan-aplikasi-screenshots)
+2. [Ringkasan & Ruang Lingkup](#2-ringkasan--ruang-lingkup)
+3. [Masalah yang Diselesaikan (Baseline S1 2026 vs Target 2027)](#3-masalah-yang-diselesaikan-baseline-s1-2026-vs-target-2027)
+4. [Fitur Utama](#4-fitur-utama)
+5. [Arsitektur Akses (8 Peran RBAC) & Akun Demo](#5-arsitektur-akses-8-peran-rbac--akun-demo)
+6. [Cara Menjalankan (Quick Start)](#6-cara-menjalankan-quick-start)
+7. [Struktur Repositori & Dependensi](#7-struktur-repositori--dependensi)
+8. [Privasi & Kepatuhan Regulasi](#8-privasi--kepatuhan-regulasi)
+9. [Riwayat Pembaruan (Changelog)](#9-riwayat-pembaruan-changelog)
 
 ---
 
-## 1. Ringkasan & Ruang Lingkup
+## 1. Tampilan Aplikasi (Screenshots)
+
+| Login Portal (2 Langkah + MFA) | Command Center GIS (9 Kecamatan Kudus) |
+| :---: | :---: |
+| ![Login NEXT GEMAS 2027](docs/screenshots/01-login.png) | ![Command Center GIS NEXT GEMAS 2027](docs/screenshots/03-gis-command-center.png) |
+| **Skrining Klinis (3 Pintu Masuk)** | **Peta Jalan 4 Fase Implementasi (v4.0.6)** |
+| ![Skrining Klinis NEXT GEMAS 2027](docs/screenshots/05-skrining-klinis.png) | ![Peta Jalan 4 Fase Implementasi](docs/screenshots/04-roadmap-4-fase.png) |
+
+---
+
+## 2. Ringkasan & Ruang Lingkup
 | Aspek | Status | Keterangan |
 | :--- | :--- | :--- |
 | **Web Management & Clinical Operations Dashboard** | **In-Scope** | Aplikasi web responsif (desktop & mobile) dengan *Role-Scoped Sidebar* untuk **8 peran RBAC** internal dan jejaring rujukan. |
@@ -35,7 +48,7 @@
 | **Pelaporan 6 KPI & Peta Jalan 4 Fase** | **In-Scope** | Laporan agregat 6 KPI Bulanan (Juknis Bab 9), indikator Kualitas Data (Policy Brief), ekspor CSV, dan tracker 4 Fase Implementasi. |
 ---
 
-## 2. Masalah yang Diselesaikan (Baseline S1 2026 vs Target 2027)
+## 3. Masalah yang Diselesaikan (Baseline S1 2026 vs Target 2027)
 
 Berdasarkan evaluasi *Policy Brief GEMAS Domain 1, 4, 5, 6* dan *Juknis Klinis Bab 1 & 8*:
 
@@ -50,7 +63,7 @@ Berdasarkan evaluasi *Policy Brief GEMAS Domain 1, 4, 5, 6* dan *Juknis Klinis B
 
 ---
 
-## 3. Fitur Utama
+## 4. Fitur Utama
 
 - **Alur Terpadu 4 Tahap *Closed-Loop*:** **Temukan** (Skrining & *Consent*) → **Tapis** (Verifikasi Klinis Dokter Umum sesuai Permenkes No. 4/2026) → **Tindak Lanjuti** (Tata laksana FKTP / e-Resep / Rujukan) → **Tutup Lingkar** (Umpan balik RS tertulis & kembali ke layanan rutin GEMAS).
 - **Guardrail Klinis Otomatis:**
@@ -63,7 +76,7 @@ Berdasarkan evaluasi *Policy Brief GEMAS Domain 1, 4, 5, 6* dan *Juknis Klinis B
 
 ---
 
-## 4. Arsitektur Akses (8 Peran RBAC) & Akun Demo
+## 5. Arsitektur Akses (8 Peran RBAC) & Akun Demo
 
 Login menggunakan alur 2 langkah (**Email + Password bebas non-kosong** → **MFA 6 digit bebas**). Peran ditentukan otomatis berdasarkan akun:
 
@@ -80,7 +93,7 @@ Login menggunakan alur 2 langkah (**Email + Password bebas non-kosong** → **MF
 
 ---
 
-## 5. Cara Menjalankan (Quick Start)
+## 6. Cara Menjalankan (Quick Start)
 
 Aplikasi ini berjalan sebagai *standalone web prototype* tanpa proses build:
 
@@ -106,13 +119,15 @@ Lalu akses `http://localhost:8080` di browser.
 
 ---
 
-## 6. Struktur Repositori & Dependensi
+## 7. Struktur Repositori & Dependensi
 
 ### Struktur Repositori Saat Ini
 ```text
 next-gemas/
-├── index.html   # Aplikasi Web Dashboard lengkap (UI, RBAC, Clinical Engine, GIS, ERD, State Machine)
-└── README.md    # Dokumentasi proyek, panduan akun demo, dan catatan rilis
+├── index.html                   # Aplikasi Web Dashboard lengkap (UI, RBAC, Clinical Engine, GIS, ERD, State Machine)
+├── README.md                    # Dokumentasi proyek, panduan akun demo, dan catatan rilis
+└── docs/
+    └── screenshots/             # Tangkapan layar asli antarmuka aplikasi untuk dokumentasi
 ```
 
 ### Dependensi Frontend (CDN)
@@ -128,7 +143,7 @@ next-gemas/
 
 ---
 
-## 7. Privasi & Kepatuhan Regulasi
+## 8. Privasi & Kepatuhan Regulasi
 
 - **UU PDP No. 27/2022:** Gerbang *Informed Consent* wajib sebelum skrining, pembatasan *least privilege* pada 8 peran RBAC (`canUnmask` hanya untuk tenaga klinis berwenang), dan pesan pengingat WA non-sensitif.
 - **Permenkes No. 4/2026:** Verifikasi klinis, keputusan diagnosis kerja primer, dan resep obat keras dibatasi pada **Dokter Umum**; Kader hanya melakukan pengukuran terstandar dan eskalasi.
@@ -136,7 +151,7 @@ next-gemas/
 
 ---
 
-## 8. Riwayat Pembaruan (Changelog)
+## 9. Riwayat Pembaruan (Changelog)
 
 ### v4.0.6 — 26 Desember 2026 (Penyelarasan Penuh Juknis GEMAS)
 - **Penyelarasan 1:1 pada 6 KPI Bulanan (Juknis Bab 9 / Hal. 17):** Disinkronkan pada **Dashboard**, tab **Laporan & LTFU → 6 KPI Juknis**, dan **Modal Export 6 KPI (CSV & Salin WA/Email)** — `01` Cakupan Skrining, `02` Tindak Lanjut Positif (*Target Awal 100%*), `03` Rujukan Tepat Waktu (*Target Awal ≥90%*), `04` Umpan Balik Diterima *(berdiri sendiri)*, `05` Kembali ke Program (*Closed-Loop*), dan `06` Putus Tindak Lanjut (*Loss to Follow-Up*). Indikator **Rantai Data Ibu–Anak Valid** dan **Validasi Anomali Antropometri (HAZ/WHZ >2 SD)** dipisahkan ke panel khusus **Kualitas Data (Policy Brief Domain 4–6)**.
