@@ -1746,7 +1746,7 @@
         pharmTabs: [],
         labInput: false, labVoid: false,
         refArrive: false, refClose: false, refWa: false, refBarrier: false, refVoid: false, refPrint: true,
-        rsFeedback: false, auditExport: true, auditTabs: ['kpi', 'scorecard', 'ltfu', 'lab_supp'],
+        rsFeedback: false, auditExport: true, auditTabs: ['kpi', 'scorecard', 'ltfu', 'lab_supp', 'roadmap'],
         masterWrite: false
       },
       admin: {
@@ -3755,7 +3755,7 @@
       const testFn = (m) => {
         const hay = `${m.code} ${m.name} ${m.indication || ''} ${m.category || ''}`.toLowerCase();
         if (entry === 'IBU_HAMIL') return /ttd|mms|kalsium|aspirin|asam folat|nifedipin|mgso4|hamil|maternal/.test(hay);
-        if (entry === 'BAYI_ANAK') return /zinc|oralit|vitamin a|vit a|rutf|pmt|taburia|anak|balita|bayi|diare/.test(hay);
+        if (entry === 'BAYI_ANAK') return /zinc|oralit|amoksisilin|sirup|dispersible|vitamin a|vit a|rutf|pmt|taburia|anak|balita|bayi|diare/.test(hay);
         return /ttd|asam folat|wus|besi|anemia|tablet tambah darah/.test(hay);
       };
       const matched = all.filter(testFn);
@@ -4828,7 +4828,55 @@ const appState = {
       anakMissedImun: false,
       anakDiareAkut: false,
       anakUksPkpr: false,
+      anakSdidtkTdd: 'NORMAL',
+      anakSdidtkTdl: 'NORMAL',
+      anakSdidtkKmpe: 'NORMAL',
+      anakSdidtkMchat: 'NORMAL',
+      anakUksAgeYears: 13,
+      anakUksHb: 12.2,
+      anakUksTtdRemaja: false,
+      anakUksPkprTopics: ['gizi'],
       anakPmtPkg: 'NONE',
+      implementationRoadmap: [
+        {
+          id: 'fase-1', code: 'Fase 1', title: 'Persiapan & Tata Kelola', time: 'Pra-implementasi (Bulan 0)',
+          owner: 'Koordinator Klinis GEMAS & Manajer Program',
+          items: [
+            { id: 'f1-1', label: 'Tetapkan FKTP & kapasitas skrining 3 pintu masuk', done: true },
+            { id: 'f1-2', label: 'Tetapkan RS penerima, lab/konfirmasi & kontak rujukan 24 jam', done: true },
+            { id: 'f1-3', label: 'Siapkan skema transport rujukan & format umpan balik tertulis', done: true },
+            { id: 'f1-4', label: 'Finalisasi SOP/PPK sesuai Permenkes No. 4/2026', done: true }
+          ]
+        },
+        {
+          id: 'fase-2', code: 'Fase 2', title: 'Baseline & Kalibrasi', time: 'Bulan 1–3',
+          owner: 'Tim GEMAS, FKTP & Manajer Program',
+          items: [
+            { id: 'f2-1', label: 'Petakan kapasitas wilayah & ukur baseline denominator sasaran', done: true },
+            { id: 'f2-2', label: 'Kalibrasi alat antropometri (timbangan, stadiometer, LiLA)', done: true },
+            { id: 'f2-3', label: 'Latih kader/nakes dalam antropometri, KPSP/SDIDTK, MTBS & triase', done: false },
+            { id: 'f2-4', label: 'Tetapkan target kinerja wilayah (19 Puskesmas / 9 Kecamatan)', done: true }
+          ]
+        },
+        {
+          id: 'fase-3', code: 'Fase 3', title: 'Implementasi Penuh & Monitoring', time: 'Bulan 4–12, berkelanjutan',
+          owner: 'FKTP, Navigator GEMAS & RS Jejaring',
+          items: [
+            { id: 'f3-1', label: 'Jalankan skrining 3 pintu masuk (WUS, Ibu Hamil, Bayi & Anak)', done: true },
+            { id: 'f3-2', label: 'Operasikan registry rujukan closed-loop & eskalasi mangkir', done: true },
+            { id: 'f3-3', label: 'Audit bulanan 6 KPI Mutu (Juknis Bab 9)', done: false },
+            { id: 'f3-4', label: 'Telaah rutin kasus Putus Tindak Lanjut (LTFU) & hambatan akses', done: false }
+          ]
+        },
+        {
+          id: 'fase-4', code: 'Fase 4', title: 'Evaluasi & Pemutakhiran', time: 'Tahunan / saat regulasi berubah',
+          owner: 'Koordinator Klinis GEMAS, Manajer Program & Tim Penyusun',
+          items: [
+            { id: 'f4-1', label: 'Evaluasi capaian program tahunan & dampak outcome klinis', done: false },
+            { id: 'f4-2', label: 'Perbarui Juknis & SOP sesuai pedoman dan regulasi nasional terbaru', done: false }
+          ]
+        }
+      ],
       selectedEquipmentCode: 'TMB-01',
       controlDueList: [
         { id: 'DUE-01', mrn: 'GMS-2027-001', name: 'Siti Aminah', entry: 'IBU_HAMIL', unit: 'Wilayah Kudus Kota', phoneWa: '0812-3456-7890', agenda: 'Kontak Pascapulang RSUD & ANC K6', dueDate: '19 Des 2026', daysDelta: 0, status: 'MINGGU_INI', waSent: true },
@@ -5845,20 +5893,26 @@ const appState = {
       const linkedPct = appState.persons.length ? Math.round((appState.persons.filter(p => p.linked).length / appState.persons.length) * 100) : 0;
       const activeRefs = appState.referrals.filter(r => !r.voided);
       const refCount = activeRefs.length || 1;
+      const timelyCount = activeRefs.filter(r => r.status !== 'TERBUKA' || !String(r.sla || '').toLowerCase().includes('lewat')).length;
       const fbCount = activeRefs.filter(r => r.status === 'UMPAN_BALIK_DITERIMA' || r.status === 'KEMBALI_KE_GEMAS').length;
       const closedCount = activeRefs.filter(r => r.status === 'KEMBALI_KE_GEMAS').length;
+      const timelyPct = Math.round((timelyCount / refCount) * 100);
       const fbPct = Math.round((fbCount / refCount) * 100);
       const closedPct = Math.round((closedCount / refCount) * 100);
       const docDone = appState.doctorQueue.filter(q => q.verified).length;
       const docPct = appState.doctorQueue.length ? Math.round((docDone / appState.doctorQueue.length) * 100) : 100;
 
       const rows = [
-        { no: '01', name: 'Cakupan Skrining vs Denominator Wilayah', live: `${appState.persons.length} / ${totalDenom} (${cakupanPct}%)`, baseline: 'Belum tersedia (S1 2026)', target: 'Denominator terpetakan 100%' },
-        { no: '02', name: 'Tindak Lanjut Temuan Positif', live: `${docDone} / ${appState.doctorQueue.length} (${docPct}%)`, baseline: 'Proses manual', target: 'Target Awal 100%' },
-        { no: '03', name: 'Rujukan Tepat Waktu & Umpan Balik RS', live: `${fbCount} / ${appState.referrals.length} (${fbPct}%)`, baseline: '18,1% (47/260 anak)', target: 'Target Awal ≥90%' },
-        { no: '04', name: 'Rantai Data Ibu–Anak Valid', live: `${appState.persons.filter(p => p.linked).length} / ${appState.persons.length} (${linkedPct}%)`, baseline: '54,6% (5.206/9.537)', target: '≥95% tertaut otomatis' },
-        { no: '05', name: 'Kembali ke Program (Closed-Loop)', live: `${closedCount} / ${appState.referrals.length} (${closedPct}%)`, baseline: '48% kontrol ≤30 hari', target: '85% kontrol ≤30 hari' },
-        { no: '06', name: 'Putus Tindak Lanjut (LTFU) & Anomali', live: `${appState.ltfuCases.length} kasus LTFU`, baseline: 'HAZ >2 SD: 20,5%', target: '0 anomali lolos validasi' }
+        { no: '01', name: 'Cakupan Skrining (vs Denominator Wilayah)', live: `${appState.persons.length} / ${totalDenom} (${cakupanPct}%)`, baseline: 'Belum tersedia (S1 2026)', target: 'Denominator terpetakan 100%' },
+        { no: '02', name: 'Tindak Lanjut Positif', live: `${docDone} / ${appState.doctorQueue.length} (${docPct}%)`, baseline: 'Proses manual', target: 'Target Awal 100%' },
+        { no: '03', name: 'Rujukan Tepat Waktu (Sesuai Tenggat Warna)', live: `${timelyCount} / ${activeRefs.length} (${timelyPct}%)`, baseline: '18,1% (47/260 anak)', target: 'Target Awal ≥90%' },
+        { no: '04', name: 'Umpan Balik Diterima (Evaluasi Tertulis RS)', live: `${fbCount} / ${activeRefs.length} (${fbPct}%)`, baseline: 'Open-loop (belum tercatat)', target: '≥90% umpan balik tertulis' },
+        { no: '05', name: 'Kembali ke Program (Layanan Rutin GEMAS)', live: `${closedCount} / ${activeRefs.length} (${closedPct}%)`, baseline: '48% kontrol ≤30 hari', target: '≥85% kembali sesuai target' },
+        { no: '06', name: 'Putus Tindak Lanjut (Loss to Follow-Up)', live: `${appState.ltfuCases.length} kasus LTFU aktif`, baseline: 'Belum diaudit sistematis', target: 'Audit umur, lokasi & akses' }
+      ];
+      const dataQualityRows = [
+        { code: 'DQ-1', name: 'Rantai Data Ibu–Anak Valid', live: `${appState.persons.filter(p => p.linked).length} / ${appState.persons.length} (${linkedPct}%)`, baseline: '54,6% (5.206/9.537)', target: '≥95% tertaut otomatis' },
+        { code: 'DQ-2', name: 'Anomali Antropometri (HAZ/WHZ >2 SD)', live: 'Tervalidasi LMS otomatis', baseline: 'HAZ 20,5% • WHZ 18,5%', target: '0 anomali lolos validasi' }
       ];
 
       const modal = document.createElement('div');
@@ -5898,6 +5952,22 @@ const appState = {
                 </tbody>
               </table>
             </div>
+            <div class="overflow-x-auto border border-slate-100 rounded-xl">
+              <div class="px-3 py-2 bg-slate-50 border-b border-slate-100 text-[11px] font-bold text-slate-700">Indikator Kualitas Data &amp; Keterhubungan (Policy Brief Domain 4–6)</div>
+              <table class="w-full text-left border-collapse">
+                <tbody class="divide-y divide-slate-100">
+                  ${dataQualityRows.map(d => `
+                    <tr>
+                      <td class="p-2.5 font-mono text-teal-600 w-12">${d.code}</td>
+                      <td class="p-2.5 font-semibold text-slate-800">${d.name}</td>
+                      <td class="p-2.5 font-bold text-teal-700">${d.live}</td>
+                      <td class="p-2.5 text-slate-500">${d.baseline}</td>
+                      <td class="p-2.5 text-slate-700 font-medium">${d.target}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
             <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-100 text-[11px] text-emerald-900">
               <strong>Catatan Privasi UU PDP:</strong> Laporan agregat 6 KPI ini bebas data pribadi sensitif (NIK/diagnosis) sehingga aman dibagikan ke manajemen Djarum Foundation &amp; pemangku kepentingan wilayah.
             </div>
@@ -5925,8 +5995,11 @@ const appState = {
           })
         ];
         const csvLines = [
-          'No,Indikator KPI,Capaian Live,Baseline S1 2026,Target 2027',
+          'No,Indikator KPI (Juknis Bab 9),Capaian Live,Baseline S1 2026,Target 2027',
           ...rows.map(r => `"${r.no}","${r.name}","${r.live}","${r.baseline}","${r.target}"`),
+          '',
+          'Kode,Indikator Kualitas Data (Policy Brief),Capaian Live,Baseline S1 2026,Target 2027',
+          ...dataQualityRows.map(d => `"${d.code}","${d.name}","${d.live}","${d.baseline}","${d.target}"`),
           ...wilayahLines
         ].join('\n');
         const blob = new Blob([csvLines], { type: 'text/csv;charset=utf-8;' });
@@ -5951,8 +6024,10 @@ const appState = {
 
       document.getElementById('kpi-copy-btn').addEventListener('click', () => {
         const summary = [
-          'RINGKASAN EKSEKUTIF 6 KPI — NEXT GEMAS 2027 (Desember 2026)',
+          'RINGKASAN EKSEKUTIF 6 KPI JUKNIS (BAB 9) — NEXT GEMAS 2027',
           ...rows.map(r => `${r.no}. ${r.name}: ${r.live} (Target: ${r.target})`),
+          'KUALITAS DATA (POLICY BRIEF):',
+          ...dataQualityRows.map(d => `- ${d.name}: ${d.live} (Target: ${d.target})`),
           'Catatan: Data agregat bebas NIK & diagnosis sensitif (UU PDP).'
         ].join('\n');
         const copyFallback = () => {
@@ -7631,29 +7706,29 @@ const appState = {
                   <!-- Metric 4 -->
                   <div class="p-3 rounded-2xl border border-slate-100 bg-slate-50/60 flex flex-col justify-between gap-1.5">
                     <div class="flex items-center justify-between gap-1 text-[11px]">
-                      <span class="font-medium text-slate-600 truncate">04 • Rantai Ibu–Anak</span>
-                      <span class="font-semibold text-teal-600 shrink-0">Valid</span>
-                    </div>
-                    <div class="text-base font-extrabold text-slate-900">${linkedPct} <span class="text-[10px] font-normal text-slate-400">% tautan</span></div>
-                    <div class="py-1.5">
-                      <div class="range-bar-track-hb"><div class="range-pin" style="left:${linkedPct}%"></div></div>
-                      <div class="flex justify-between text-[9px] text-slate-400 mt-1.5 font-mono whitespace-nowrap"><span>54,6%</span><span>75%</span><span>95%+</span></div>
-                    </div>
-                  </div>
-
-                  <!-- Metric 5 -->
-                  <div class="p-3 rounded-2xl border border-slate-100 bg-slate-50/60 flex flex-col justify-between gap-1.5">
-                    <div class="flex items-center justify-between gap-1 text-[11px]">
-                      <span class="font-medium text-slate-600 truncate">05 • Umpan Balik RS</span>
+                      <span class="font-medium text-slate-600 truncate">04 • Umpan Balik Diterima</span>
                       <span class="font-semibold text-blue-600 shrink-0">RS</span>
                     </div>
-                    <div class="text-base font-extrabold text-slate-900">${feedbackCount} <span class="text-[10px] font-normal text-slate-400">/ ${appState.referrals.length} kasus</span></div>
+                    <div class="text-base font-extrabold text-slate-900">${feedbackCount} <span class="text-[10px] font-normal text-slate-400">/ ${appState.referrals.length} kasus (${feedbackPct}%)</span></div>
                     <svg viewBox="0 0 120 30" preserveAspectRatio="none" class="w-full h-8">
                       <defs><linearGradient id="sp2" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0d9488" stop-opacity="0.25"/><stop offset="100%" stop-color="#0d9488" stop-opacity="0"/></linearGradient></defs>
                       <polygon fill="url(#sp2)" points="0,30 0,24 30,20 60,15 90,12 120,7 120,30" />
                       <polyline fill="none" stroke="#0d9488" stroke-width="2" stroke-linecap="round" points="0,24 30,20 60,15 90,12 120,7" />
                     </svg>
-                    <div class="text-[10px] text-slate-400 truncate">Kembali GEMAS: ${closedCount}</div>
+                    <div class="text-[10px] text-slate-400 truncate">Hasil evaluasi &amp; rencana tertulis</div>
+                  </div>
+
+                  <!-- Metric 5 -->
+                  <div class="p-3 rounded-2xl border border-slate-100 bg-slate-50/60 flex flex-col justify-between gap-1.5">
+                    <div class="flex items-center justify-between gap-1 text-[11px]">
+                      <span class="font-medium text-slate-600 truncate">05 • Kembali ke Program</span>
+                      <span class="font-semibold text-emerald-600 shrink-0">Closed-Loop</span>
+                    </div>
+                    <div class="text-base font-extrabold text-slate-900">${closedCount} <span class="text-[10px] font-normal text-slate-400">/ ${appState.referrals.length} rujukan</span></div>
+                    <div class="py-1.5">
+                      <div class="range-bar-track-hb"><div class="range-pin" style="left:${appState.referrals.length ? Math.max(15, Math.round((closedCount / appState.referrals.length) * 100)) : 50}%"></div></div>
+                      <div class="flex justify-between text-[9px] text-slate-400 mt-1.5 font-mono whitespace-nowrap"><span>48%</span><span>70%</span><span>85%+</span></div>
+                    </div>
                   </div>
 
                   <!-- Metric 6 -->
@@ -7668,9 +7743,18 @@ const appState = {
                       <polygon fill="url(#sp3)" points="0,30 0,10 24,14 48,12 72,18 96,15 120,21 120,30" />
                       <polyline fill="none" stroke="#f97316" stroke-width="2" stroke-linecap="round" points="0,10 24,14 48,12 72,18 96,15 120,21" />
                     </svg>
-                    <div class="text-[10px] text-slate-400 truncate">Anomali HAZ: 20,5%</div>
+                    <div class="text-[10px] text-slate-400 truncate">Audit umur, lokasi &amp; hambatan</div>
                   </div>
                 </div>
+
+            <!-- DATA QUALITY STRIP (Policy Brief Domain 4-6) -->
+            <div class="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+              <div class="flex items-center gap-2 text-slate-600">
+                <span class="px-2 py-0.5 rounded-full bg-teal-50 text-teal-700 font-bold border border-teal-200">Kualitas Data</span>
+                <span>Rantai Ibu–Anak Valid: <strong class="text-teal-700">${linkedPct}%</strong> <span class="text-slate-400">(baseline 54,6%)</span></span>
+              </div>
+              <div class="text-slate-500">Anomali Antropometri (HAZ/WHZ &gt;2 SD): <strong class="text-emerald-700">Validator LMS Aktif</strong> <span class="text-slate-400">(baseline 20,5%)</span></div>
+            </div>
           </div>
 
           <!-- BOTTOM 2x2 OPERATIONAL GRID (Tindakan Disarankan & Jadwal Kontrol + Tim Koordinasi & Progres PMT) -->
@@ -12155,6 +12239,15 @@ const appState = {
           const anakLilaVal = appState.anakLila ?? 13.2;
           const anakPmtVal = appState.anakPmtPkg || 'NONE';
           const pmtLabelMap = { NONE: 'Tidak perlu', PMT_14: '1T — 14 hari', PMT_28: 'BB Kurang — 28 hari', PMT_56: 'Gizi Kurang — 56 hari' };
+          const sdidtkFlags = [];
+          if (appState.anakSdidtkTdd === 'CURIGA') sdidtkFlags.push('TDD (Daya Dengar)');
+          if (appState.anakSdidtkTdl === 'CURIGA') sdidtkFlags.push('TDL (Daya Lihat)');
+          if (appState.anakSdidtkKmpe === 'CURIGA') sdidtkFlags.push('KMPE (Perilaku Emosional)');
+          if (appState.anakSdidtkMchat === 'CURIGA') sdidtkFlags.push('M-CHAT-R (Autisme)');
+          const uksAgeVal = appState.anakUksAgeYears ?? 13;
+          const uksHbVal = appState.anakUksHb ?? 12.2;
+          const uksImt = anakTbVal > 0 ? +(anakBbVal / Math.pow(anakTbVal / 100, 2)).toFixed(1) : 0;
+          const uksImtCat = uksImt < 15.5 ? 'Gizi Kurang (IMT/U rendah)' : uksImt >= 23.0 ? 'Gizi Lebih / Risiko Obesitas' : 'IMT/U Normal';
 
           // Auto-calculate triage & recommendation for Step 3 (aligned with Juknis 2027 Slides 12–16)
           let liveTriage = 'HIJAU';
@@ -12222,13 +12315,16 @@ const appState = {
                 ? 'Edema bilateral punggung kaki (indikasi gizi buruk) — wajib verifikasi dokter & rujuk segera ≤24 jam.'
                 : `LiLA ${anakLilaVal} cm (<11,5 cm, gizi buruk) — verifikasi dokter & rujuk segera ≤24 jam.`;
             }
-            else if (anomaliTb) { liveTriage = 'ORANYE'; liveSummary = `Lompatan TB (${anakTbVal} cm) terindikasi anomali >2 SD — mohon ukur ulang & cek kalibrasi alat sebelum kirim.`; }
-            else if (appState.kpspScore <= 6) { liveTriage = 'KUNING'; liveSummary = `Skor KPSP ${appState.kpspScore}/10 (penyimpangan) — rujuk Sp.A terencana (≤14 hari).`; }
+            else if (anomaliTb && !appState.anakUksPkpr) { liveTriage = 'ORANYE'; liveSummary = `Lompatan TB (${anakTbVal} cm) terindikasi anomali >2 SD — mohon ukur ulang & cek kalibrasi alat sebelum kirim.`; }
+            else if (appState.anakUksPkpr && uksHbVal < 8.0) { liveTriage = 'ORANYE'; liveSummary = `UKS/PKPR Remaja (${uksAgeVal} thn): Anemia berat remaja (Hb ${uksHbVal} g/dL, <8,0 g/dL) — evaluasi dokter segera ≤72 jam.`; }
+            else if (appState.kpspScore <= 6 || sdidtkFlags.length > 0) { liveTriage = 'KUNING'; liveSummary = `${appState.kpspScore <= 6 ? `Skor KPSP ${appState.kpspScore}/10 (penyimpangan)` : 'SDIDTK curiga gangguan'}${sdidtkFlags.length ? ` [${sdidtkFlags.join(', ')}]` : ''} — rujuk Sp.A terencana bersama lembar hasil (≤14 hari).`; }
+            else if (appState.anakUksPkpr && uksHbVal < 12.0) { liveTriage = 'KUNING'; liveSummary = `UKS/PKPR Remaja (${uksAgeVal} thn): Anemia remaja (Hb ${uksHbVal} g/dL, <12,0 g/dL) — evaluasi klinis & TTD remaja mingguan (≤14 hari).`; }
             else if (appState.kpspScore <= 8) { liveTriage = 'KUNING'; liveSummary = `Skor KPSP ${appState.kpspScore}/10 (meragukan) — stimulasi spesifik & evaluasi ulang 2 minggu.`; }
             else if (anakPmtVal !== 'NONE') { liveTriage = 'HIJAU'; liveSummary = `Paket PMT Lokal aktif (${pmtLabelMap[anakPmtVal]}) — pantau mingguan; jika BB tetap tidak naik setelah 14 hari → evaluasi klinis & rujuk.`; }
             else if (appState.anakDiareAkut) { liveTriage = 'HIJAU'; liveSummary = 'MTBS Diare Cair Akut (tanpa tanda bahaya): Oralit rendah osmolaritas + Zinc 10 hari (tanpa antibiotik rutin).'; }
+            else if (appState.anakUksPkpr) { liveTriage = 'HIJAU'; liveSummary = `UKS/PKPR Remaja (${uksAgeVal} thn): IMT/U ${uksImt} (${uksImtCat}), Hb ${uksHbVal} g/dL${appState.anakUksTtdRemaja ? ', TTD Remaja mingguan aktif' : ''} — lanjutkan konseling PKPR.`; }
             else if (appState.anakMissedImun) { liveTriage = 'HIJAU'; liveSummary = 'Imunisasi tertinggal terdeteksi — jadwalkan imunisasi kejar di FKTP (1–4 minggu).'; }
-            else { liveTriage = 'HIJAU'; liveSummary = `Antropometri & KPSP (${appState.kpspScore}/10) sesuai usia — lanjutkan pantauan rutin 30 hari.`; }
+            else { liveTriage = 'HIJAU'; liveSummary = `Antropometri & KPSP/SDIDTK (${appState.kpspScore}/10) sesuai usia — lanjutkan pantauan rutin 30 hari.`; }
           }
 
           const triagePillCls = {
@@ -12612,14 +12708,36 @@ const appState = {
                     </label>
                   </div>
 ${!isKaderScr ? `
-                  <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2">
+                  <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2.5">
                     <div class="flex items-center justify-between">
-                      <label for="kpsp2-slider" class="font-semibold text-slate-700">Skor Perkembangan (KPSP)</label>
+                      <label for="kpsp2-slider" class="font-semibold text-slate-700">Skor Perkembangan (KPSP / SDIDTK)</label>
                       <span id="kpsp2-val" class="px-2 py-0.5 rounded-full text-[11px] font-extrabold ${appState.kpspScore <= 6 ? 'bg-rose-100 text-rose-800' : appState.kpspScore <= 8 ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}">${appState.kpspScore} / 10</span>
                     </div>
                     <input id="kpsp2-slider" type="range" min="0" max="10" value="${appState.kpspScore}" class="w-full accent-emerald-700" />
                     <div class="flex justify-between text-[10px] text-slate-400">
-                      <span>0–6 Rujuk Sp.A</span><span>7–8 Meragukan</span><span>9–10 Sesuai</span>
+                      <span>0–6 Rujuk Sp.A</span><span>7–8 Meragukan (ulang 2 mgg)</span><span>9–10 Sesuai</span>
+                    </div>
+                    <div class="pt-2 border-t border-slate-200/70 space-y-1.5">
+                      <div class="flex items-center justify-between text-[10px] font-bold text-slate-600">
+                        <span>Checklist SDIDTK Lanjutan (Kemenkes)</span>
+                        <span class="${sdidtkFlags.length ? 'text-amber-700' : 'text-emerald-700'}">${sdidtkFlags.length ? `${sdidtkFlags.length} curiga gangguan` : 'Semua Normal'}</span>
+                      </div>
+                      <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-[10px]">
+                        ${[
+                          { id: 'sdidtk-tdd', label: 'TDD (Dengar)', val: appState.anakSdidtkTdd },
+                          { id: 'sdidtk-tdl', label: 'TDL (Lihat)', val: appState.anakSdidtkTdl },
+                          { id: 'sdidtk-kmpe', label: 'KMPE (Perilaku)', val: appState.anakSdidtkKmpe },
+                          { id: 'sdidtk-mchat', label: 'M-CHAT-R (Autis)', val: appState.anakSdidtkMchat }
+                        ].map(item => `
+                          <label class="p-1.5 rounded-lg border ${item.val === 'CURIGA' ? 'border-amber-400 bg-amber-50 text-amber-900' : 'border-slate-200 bg-white text-slate-700'} flex flex-col gap-1">
+                            <span class="font-semibold truncate">${item.label}</span>
+                            <select id="${item.id}" class="text-[10px] bg-transparent font-bold focus:outline-none">
+                              <option value="NORMAL" ${item.val !== 'CURIGA' ? 'selected' : ''}>Normal</option>
+                              <option value="CURIGA" ${item.val === 'CURIGA' ? 'selected' : ''}>Curiga Gangguan</option>
+                            </select>
+                          </label>
+                        `).join('')}
+                      </div>
                     </div>
                   </div>
 ` : ''}
@@ -12665,14 +12783,54 @@ ${isKaderScr ? `
                         <div class="text-[10px] text-slate-500">Oralit rendah osmolaritas + Zinc (tanpa antibiotik rutin)</div>
                       </div>
                     </label>
-                    <label class="p-2.5 rounded-xl border border-slate-200 bg-slate-50/70 flex items-start gap-2 cursor-pointer">
-                      <input id="chk-anak-uks" type="checkbox" ${appState.anakUksPkpr ? 'checked' : ''} class="mt-0.5 accent-emerald-700" />
+                    <label class="p-2.5 rounded-xl border ${appState.anakUksPkpr ? 'border-sky-400 bg-sky-50' : 'border-slate-200 bg-slate-50/70'} flex items-start gap-2 cursor-pointer">
+                      <input id="chk-anak-uks" type="checkbox" ${appState.anakUksPkpr ? 'checked' : ''} class="mt-0.5 accent-sky-700" />
                       <div>
                         <div class="font-bold text-slate-800">Perluasan Usia 5–18 Thn (UKS/PKPR)</div>
-                        <div class="text-[10px] text-slate-500">Cek gizi, anemia remaja, &amp; konseling PKPR</div>
+                        <div class="text-[10px] text-slate-500">IMT/U, skrining anemia &amp; TTD remaja, konseling PKPR</div>
                       </div>
                     </label>
                   </div>
+                  ${appState.anakUksPkpr ? `
+                    <div class="p-3.5 rounded-xl border border-sky-200 bg-sky-50/60 space-y-2.5 text-[11px]">
+                      <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="font-bold text-sky-900">Paket Perluasan Usia Sekolah &amp; Remaja (5–18 Thn • UKS/PKPR)</div>
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${uksImt < 15.5 || uksImt >= 23.0 ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}">IMT/U: ${uksImt} kg/m² • ${uksImtCat}</span>
+                      </div>
+                      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        <div>
+                          <label for="uks-age-yr" class="block text-[10px] font-semibold text-slate-600 mb-1">Usia Anak/Remaja (5–18 thn)</label>
+                          <input id="uks-age-yr" type="number" min="5" max="18" value="${uksAgeVal}" class="w-full border border-sky-200 bg-white rounded-lg px-2.5 py-1.5 text-xs" />
+                        </div>
+                        <div>
+                          <label for="uks-hb-val" class="block text-[10px] font-semibold text-slate-600 mb-1">Skrining Hb Remaja (g/dL)</label>
+                          <input id="uks-hb-val" type="number" step="0.1" min="4" max="18" value="${uksHbVal}" class="w-full border border-sky-200 bg-white rounded-lg px-2.5 py-1.5 text-xs" />
+                          <div class="text-[10px] mt-0.5 font-semibold ${uksHbVal < 8.0 ? 'text-rose-700' : uksHbVal < 12.0 ? 'text-amber-700' : 'text-emerald-700'}">${uksHbVal < 8.0 ? 'Anemia Berat (<8,0)' : uksHbVal < 12.0 ? 'Anemia Remaja (<12,0)' : 'Hb Normal (≥12,0)'}</div>
+                        </div>
+                        <label class="p-2 rounded-lg border border-sky-200 bg-white flex items-start gap-2 cursor-pointer self-start mt-4">
+                          <input id="chk-uks-ttd" type="checkbox" ${appState.anakUksTtdRemaja ? 'checked' : ''} class="mt-0.5 accent-sky-700" />
+                          <span class="text-[10px] font-semibold text-slate-700 leading-snug">TTD Remaja Putri (1 tab/minggu) diberikan</span>
+                        </label>
+                      </div>
+                      <div>
+                        <div class="text-[10px] font-semibold text-slate-600 mb-1">Topik Konseling PKPR Terstruktur:</div>
+                        <div class="flex flex-wrap gap-1.5">
+                          ${[
+                            { id: 'gizi', label: 'Gizi Seimbang & Sarapan' },
+                            { id: 'kespro', label: 'Kespro Remaja' },
+                            { id: 'mental', label: 'Kesehatan Jiwa & Anti-Bullying' },
+                            { id: 'napza', label: 'Pencegahan Rokok & NAPZA' }
+                          ].map(t => {
+                            const active = (appState.anakUksPkprTopics || []).includes(t.id);
+                            return `<label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border cursor-pointer text-[10px] font-semibold ${active ? 'bg-sky-700 text-white border-sky-700' : 'bg-white text-slate-700 border-sky-200'}">
+                              <input type="checkbox" data-uks-topic="${t.id}" class="uks-topic-chk hidden" ${active ? 'checked' : ''} />
+                              <span>${t.label}</span>
+                            </label>`;
+                          }).join('')}
+                        </div>
+                      </div>
+                    </div>
+                  ` : ''}
                   <div class="p-3 rounded-xl border ${anakPmtVal !== 'NONE' ? 'border-emerald-300 bg-emerald-50/60' : 'border-slate-200 bg-slate-50/70'} space-y-1.5">
                     <label for="anak-pmt-pkg" class="block font-bold text-slate-800">Paket PMT Lokal Anak (Juknis Slide 15)</label>
                     <select id="anak-pmt-pkg" class="w-full border border-slate-200 rounded-xl px-3 py-2 bg-white text-xs font-medium text-slate-700">
@@ -13116,7 +13274,31 @@ ${isKaderScr ? `
               const chkDiare = document.getElementById('chk-anak-diare');
               if (chkDiare) chkDiare.addEventListener('change', (e) => { appState.anakDiareAkut = e.target.checked; renderAppShell(); });
               const chkUks = document.getElementById('chk-anak-uks');
-              if (chkUks) chkUks.addEventListener('change', (e) => { appState.anakUksPkpr = e.target.checked; });
+              if (chkUks) chkUks.addEventListener('change', (e) => { appState.anakUksPkpr = e.target.checked; renderAppShell(); });
+              [
+                ['sdidtk-tdd', 'anakSdidtkTdd'],
+                ['sdidtk-tdl', 'anakSdidtkTdl'],
+                ['sdidtk-kmpe', 'anakSdidtkKmpe'],
+                ['sdidtk-mchat', 'anakSdidtkMchat']
+              ].forEach(([elId, key]) => {
+                const el = document.getElementById(elId);
+                if (el) el.addEventListener('change', (e) => { appState[key] = e.target.value; renderAppShell(); });
+              });
+              const uksAgeEl = document.getElementById('uks-age-yr');
+              if (uksAgeEl) uksAgeEl.addEventListener('change', (e) => { appState.anakUksAgeYears = Math.max(5, Math.min(18, parseInt(e.target.value, 10) || 13)); renderAppShell(); });
+              const uksHbEl = document.getElementById('uks-hb-val');
+              if (uksHbEl) uksHbEl.addEventListener('change', (e) => { appState.anakUksHb = parseFloat(e.target.value) || 12.0; renderAppShell(); });
+              const uksTtdEl = document.getElementById('chk-uks-ttd');
+              if (uksTtdEl) uksTtdEl.addEventListener('change', (e) => { appState.anakUksTtdRemaja = e.target.checked; renderAppShell(); });
+              document.querySelectorAll('.uks-topic-chk').forEach(cb => {
+                cb.addEventListener('change', () => {
+                  const t = cb.dataset.uksTopic;
+                  const list = new Set(appState.anakUksPkprTopics || []);
+                  if (cb.checked) list.add(t); else list.delete(t);
+                  appState.anakUksPkprTopics = Array.from(list);
+                  renderAppShell();
+                });
+              });
               const pmtSel = document.getElementById('anak-pmt-pkg');
               if (pmtSel) pmtSel.addEventListener('change', (e) => { appState.anakPmtPkg = e.target.value; renderAppShell(); });
               const kpspEl = document.getElementById('kpsp2-slider');
@@ -13154,7 +13336,7 @@ ${isKaderScr ? `
               renderAppShell();
             });
             document.getElementById('scr-submit-doc-btn').addEventListener('click', () => {
-              if (sub === 'anak' && Math.abs((appState.anakTb ?? 81.0) - 80.0) > 4.0) {
+              if (sub === 'anak' && !appState.anakUksPkpr && Math.abs((appState.anakTb ?? 81.0) - 80.0) > 4.0) {
                 showToast('Pengukuran TB terindikasi anomali >2 SD. Mohon ukur ulang di Langkah 2.', 'error');
                 return;
               }
@@ -13163,7 +13345,7 @@ ${isKaderScr ? `
                 ? `Skrining WUS (${activePerson.unit}): Hb ${wusHbVal} g/dL, TD ${wusSysVal}/${wusDiaVal} mmHg, HPV/IVA: ${wusHpvVal === 'POS' ? 'Positif' : wusHpvVal === 'BLEED' ? 'Perdarahan Pascakoitus' : 'Negatif'}${eqNote}`
                 : sub === 'hamil'
                 ? `ANC ${ancVisit} (${activePerson.unit}):${appState.ancObstetricEmergency ? ' EMERGENSI OBSTETRI (+),' : ''}${appState.ancReducedFetalMov ? ' GERAK JANIN BERKURANG (+),' : ''} TD ${ancSysVal}/${ancDiaVal} mmHg, LiLA ${ancLilaVal} cm${ancLilaVal < 23.5 ? ' (KEK → PMT ≥120h)' : ''}, PUQE-24 = ${appState.puqeScore}, ${appState.selectedSupplement}, 10T/KIA: ${appState.anc10tVerified ? 'Lengkap' : 'Belum'}${appState.ancUsgK1K5 ? ', USG K1/K5 OK' : ''}${appState.ancPreeclampsia ? ', Risiko Preeklamsia Tinggi (Aspirin 75-150mg)' : ''}${ancMentalVal !== 'NORMAL' ? `, Jiwa: ${ancMentalVal}` : ''}${eqNote}`
-                : `Skrining Anak (${activePerson.unit}): BB ${anakBbVal} kg, TB ${anakTbVal} cm, LiLA ${anakLilaVal} cm, KPSP ${appState.kpspScore}/10${appState.anakDangerSign ? ', TANDA BAHAYA UMUM MTBS (+)' : ''}${appState.anakEdemaBilateral ? ', EDEMA BILATERAL (+)' : ''}${anakPmtVal !== 'NONE' ? `, PMT Lokal: ${pmtLabelMap[anakPmtVal]}` : ''}${appState.anakMissedImun ? ', Imunisasi Tertinggal' : ''}${appState.anakDiareAkut ? ', MTBS Diare (Oralit+Zinc)' : ''}${appState.anakUksPkpr ? ', Paket UKS/PKPR 5–18th' : ''}${eqNote}`;
+                : `Skrining Anak (${activePerson.unit}): BB ${anakBbVal} kg, TB ${anakTbVal} cm, LiLA ${anakLilaVal} cm, KPSP ${appState.kpspScore}/10${sdidtkFlags.length ? `, SDIDTK Curiga: ${sdidtkFlags.join('/')}` : ', SDIDTK Normal'}${appState.anakDangerSign ? ', TANDA BAHAYA UMUM MTBS (+)' : ''}${appState.anakEdemaBilateral ? ', EDEMA BILATERAL (+)' : ''}${anakPmtVal !== 'NONE' ? `, PMT Lokal: ${pmtLabelMap[anakPmtVal]}` : ''}${appState.anakMissedImun ? ', Imunisasi Tertinggal' : ''}${appState.anakDiareAkut ? ', MTBS Diare (Oralit+Zinc)' : ''}${appState.anakUksPkpr ? `, UKS/PKPR ${uksAgeVal}th (IMT/U ${uksImt}, Hb ${uksHbVal} g/dL${appState.anakUksTtdRemaja ? ', TTD Remaja' : ''}, Konseling: ${(appState.anakUksPkprTopics || []).join('/') || '-'})` : ''}${eqNote}`;
 
               let attachedNote = '';
               if (appState.scrDraftAttach && (appState.scrDraftAttach.fileName || (appState.scrDraftAttach.findings || '').trim())) {
@@ -16709,13 +16891,30 @@ ${isKaderScr ? `
         const refClosed = repRefs.filter(r => r.status === 'SELESAI' || r.status === 'TUTUP_LINGKAR');
         const closedLoopPct = repRefs.length ? Math.round((refClosed.length / repRefs.length) * 100) : 100;
 
+        const repActiveUnits = (appState.masterUnits || []).filter(u => u.active !== false);
+        const repTotalDenom = repActiveUnits.reduce((s, u) => s + (u.wus || 0) + (u.hamil || 0) + (u.balita || 0), 0) || 1;
+        const repCakupanPct = Math.min(100, Math.round((repPersons.length / repTotalDenom) * 100));
+        const repDocQueue = appState.doctorQueue || [];
+        const repDocDone = repDocQueue.filter(q => q.verified).length;
+        const repDocPct = repDocQueue.length ? Math.round((repDocDone / repDocQueue.length) * 100) : 100;
+        const repActiveRefs = repRefs.filter(r => !r.voided);
+        const repRefDenom = repActiveRefs.length || 1;
+        const repTimelyCount = repActiveRefs.filter(r => r.status !== 'TERBUKA' || !String(r.sla || '').toLowerCase().includes('lewat')).length;
+        const repTimelyPct = Math.round((repTimelyCount / repRefDenom) * 100);
+        const repFbCount = repActiveRefs.filter(r => r.status === 'UMPAN_BALIK_DITERIMA' || r.status === 'KEMBALI_KE_GEMAS' || r.status === 'SELESAI' || r.status === 'TUTUP_LINGKAR').length;
+        const repFbPct = Math.round((repFbCount / repRefDenom) * 100);
+        const repBackCount = repActiveRefs.filter(r => r.status === 'KEMBALI_KE_GEMAS' || r.status === 'SELESAI' || r.status === 'TUTUP_LINGKAR').length;
+        const repBackPct = Math.round((repBackCount / repRefDenom) * 100);
+        const repLinkedCount = repPersons.filter(p => p.linked).length;
+        const repLinkedPct = repPersons.length ? Math.round((repLinkedCount / repPersons.length) * 100) : 0;
+
         const repKpiRows = [
-          { title: 'Cakupan ANC Terpadu (K1–K6)', current: Math.min(100, cntBumil ? 78 : 0), target: 90, detail: `${cntBumil} Ibu Hamil terpantau longitudinal`, tone: 'emerald' },
-          { title: 'Deteksi Dini Anemia Ibu Hamil (Hb < 11)', current: cntBumil ? Math.round((cntAnemia / cntBumil) * 100) : 0, target: 100, detail: `${cntAnemia} dari ${cntBumil} Ibu Hamil teridentifikasi & tertangani`, tone: 'rose' },
-          { title: 'Skrining CKG HPV DNA WUS (Usia 30–69)', current: cntWus ? 72 : 0, target: 85, detail: `${cntWus} WUS terdaftar dengan guardrail usia Juknis 2027`, tone: 'sky' },
-          { title: 'Kepatuhan PMT Lokal 14/56 Hari', current: 68, target: 85, detail: `${cntAnak} Bayi & Anak dalam pemantauan gizi/MTBS`, tone: 'amber' },
-          { title: 'Cakupan Kontrol 30 Hari', current: 74, target: 85, detail: `${scLtfu.length} kasus LTFU aktif dalam tindak lanjut`, tone: 'teal' },
-          { title: 'Rantai Ibu–Anak (Linking Ibu → Bayi)', current: 82, target: 95, detail: `Keterhubungan kohort Ibu Hamil & Bayi/Anak aktif`, tone: 'emerald' }
+          { no: '01', title: '01 • Cakupan Skrining', current: repCakupanPct, target: 100, detail: `${repPersons.length} peserta menerima paket skrining dari ${repTotalDenom} denominator wilayah`, tone: 'emerald' },
+          { no: '02', title: '02 • Tindak Lanjut Positif (Target Awal 100%)', current: repDocPct, target: 100, detail: `${repDocDone} dari ${repDocQueue.length} temuan positif mendapat keputusan klinis/rujukan pada kontak sama`, tone: 'emerald' },
+          { no: '03', title: '03 • Rujukan Tepat Waktu (Target Awal ≥90%)', current: repTimelyPct, target: 90, detail: `${repTimelyCount} dari ${repActiveRefs.length} rujukan terlaksana sesuai tenggat prioritas warna`, tone: 'amber' },
+          { no: '04', title: '04 • Umpan Balik Diterima', current: repFbPct, target: 90, detail: `${repFbCount} dari ${repActiveRefs.length} rujukan memiliki hasil evaluasi & rencana lanjutan tertulis dari RS`, tone: 'sky' },
+          { no: '05', title: '05 • Kembali ke Program (Closed-Loop)', current: repBackPct, target: 85, detail: `${repBackCount} dari ${repActiveRefs.length} peserta kembali ke layanan rutin GEMAS pascarujukan`, tone: 'teal' },
+          { no: '06', title: '06 • Putus Tindak Lanjut (Loss to Follow-Up)', current: Math.max(0, 100 - Math.min(100, scLtfu.length * 10)), target: 95, detail: `${scLtfu.length} kasus LTFU aktif — audit umur, lokasi, alasan, dan hambatan akses`, tone: 'rose' }
         ];
 
         const resolveRepDistrict = (p) => {
@@ -16795,12 +16994,13 @@ ${isKaderScr ? `
             `}
 
             <!-- TAB SWITCHER (RBAC FILTERED) -->
-            <div class="grid grid-cols-2 ${allowedAuditTabs.length <= 2 ? 'sm:grid-cols-2' : allowedAuditTabs.length === 3 ? 'sm:grid-cols-3' : 'sm:grid-cols-4'} gap-1 p-1 rounded-2xl bg-white border border-slate-100 shadow-sm text-[11px]">
+            <div class="grid grid-cols-2 ${allowedAuditTabs.length <= 2 ? 'sm:grid-cols-2' : allowedAuditTabs.length === 3 ? 'sm:grid-cols-3' : allowedAuditTabs.length === 4 ? 'sm:grid-cols-4' : 'sm:grid-cols-5'} gap-1 p-1 rounded-2xl bg-white border border-slate-100 shadow-sm text-[11px]">
               ${[
-                { id: 'kpi', label: 'KPI Juknis' },
+                { id: 'kpi', label: '6 KPI Juknis' },
                 { id: 'scorecard', label: 'Scorecard 9 Kec.' },
                 { id: 'ltfu', label: isAdminAudit ? 'Kasus LTFU' : 'Rujukan SLA & LTFU' },
                 { id: 'lab_supp', label: 'Lab & Suplementasi' },
+                { id: 'roadmap', label: 'Peta Jalan 4 Fase' },
                 { id: 'wa', label: 'Kanal WA' },
                 { id: 'import', label: 'Import Excel' },
                 { id: 'log', label: 'Audit Log' }
@@ -16851,8 +17051,99 @@ ${isKaderScr ? `
                       </div>
                     `).join('')}
                   </div>
+                  <div class="pt-3 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                    <div class="p-3 rounded-xl bg-teal-50/60 border border-teal-100 flex items-center justify-between gap-2">
+                      <div>
+                        <div class="text-[10px] font-bold uppercase text-teal-700">Kualitas Data • Policy Brief</div>
+                        <div class="font-bold text-slate-900">Rantai Data Ibu–Anak Valid</div>
+                        <div class="text-[11px] text-slate-500">${repLinkedCount} dari ${repPersons.length} peserta tertaut (baseline 54,6%)</div>
+                      </div>
+                      <div class="text-lg font-extrabold text-teal-700">${repLinkedPct}%</div>
+                    </div>
+                    <div class="p-3 rounded-xl bg-amber-50/60 border border-amber-100 flex items-center justify-between gap-2">
+                      <div>
+                        <div class="text-[10px] font-bold uppercase text-amber-700">Kualitas Data • Antropometri</div>
+                        <div class="font-bold text-slate-900">Validasi Anomali HAZ/WHZ &gt;2 SD</div>
+                        <div class="text-[11px] text-slate-500">${totalAnomaly} anomali ditahan LMS (baseline HAZ 20,5% • WHZ 18,5%)</div>
+                      </div>
+                      <div class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">Aktif</div>
+                    </div>
+                  </div>
                 </div>
               </div>
+            ` : activeTab === 'roadmap' ? `
+              <!-- TAB: PETA JALAN 4 FASE IMPLEMENTASI (JUKNIS HAL. 18) -->
+              ${(() => {
+                const phases = appState.implementationRoadmap || [];
+                const totalItems = phases.reduce((s, p) => s + p.items.length, 0) || 1;
+                const doneItems = phases.reduce((s, p) => s + p.items.filter(it => it.done).length, 0);
+                const overallPct = Math.round((doneItems / totalItems) * 100);
+                return `
+                  <div class="space-y-4">
+                    <div class="bg-white rounded-2xl border border-slate-100 p-4 sm:p-5 shadow-sm space-y-3">
+                      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div>
+                          <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-700">Juknis GEMAS Bab 9.2 • Slide 18</div>
+                          <h3 class="text-sm font-bold text-slate-900">Timeline Pelaksanaan &amp; Checklist Kesiapan 4 Fase Implementasi</h3>
+                          <p class="text-[11px] text-slate-500">Centang deliverable yang telah tuntas untuk memantau kesiapan implementasi wilayah secara real-time.</p>
+                        </div>
+                        <div class="text-right shrink-0">
+                          <div class="text-xl font-extrabold text-emerald-700">${overallPct}%</div>
+                          <div class="text-[10px] text-slate-500">${doneItems} / ${totalItems} deliverables selesai</div>
+                        </div>
+                      </div>
+                      <div class="w-full h-2.5 rounded-full bg-slate-100 overflow-hidden">
+                        <div class="h-full rounded-full bg-emerald-600 transition-all" style="width:${overallPct}%"></div>
+                      </div>
+                      <div class="grid grid-cols-2 lg:grid-cols-4 gap-2 pt-1">
+                        ${phases.map(p => {
+                          const pDone = p.items.filter(i => i.done).length;
+                          const pPct = Math.round((pDone / (p.items.length || 1)) * 100);
+                          const st = pPct === 100 ? { lbl: 'SELESAI', cls: 'bg-emerald-100 text-emerald-800 border-emerald-200' } : pPct > 0 ? { lbl: 'BERJALAN', cls: 'bg-amber-100 text-amber-800 border-amber-200' } : { lbl: 'TERJADWAL', cls: 'bg-slate-100 text-slate-600 border-slate-200' };
+                          return `
+                            <div class="p-3 rounded-xl border ${pPct === 100 ? 'border-emerald-200 bg-emerald-50/50' : 'border-slate-100 bg-slate-50/60'} space-y-1">
+                              <div class="flex items-center justify-between gap-1">
+                                <span class="text-[11px] font-extrabold text-slate-800">${p.code}</span>
+                                <span class="text-[9px] font-bold px-2 py-0.5 rounded-full border ${st.cls}">${st.lbl}</span>
+                              </div>
+                              <div class="text-xs font-bold text-slate-900 leading-snug">${p.title}</div>
+                              <div class="text-[10px] text-slate-500">${p.time}</div>
+                              <div class="text-[10px] font-semibold text-emerald-700 pt-0.5">${pDone}/${p.items.length} selesai (${pPct}%)</div>
+                            </div>
+                          `;
+                        }).join('')}
+                      </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                      ${phases.map(p => {
+                        const pDone = p.items.filter(i => i.done).length;
+                        const pPct = Math.round((pDone / (p.items.length || 1)) * 100);
+                        return `
+                          <div class="bg-white rounded-2xl border border-slate-100 p-4 shadow-sm space-y-3">
+                            <div class="flex items-start justify-between gap-2 pb-2.5 border-b border-slate-100">
+                              <div>
+                                <div class="text-[10px] font-bold text-emerald-700 uppercase">${p.code} • ${p.time}</div>
+                                <h4 class="text-sm font-bold text-slate-900">${p.title}</h4>
+                                <div class="text-[10px] text-slate-500 mt-0.5">Owner: <strong class="text-slate-700">${p.owner}</strong></div>
+                              </div>
+                              <span class="text-xs font-extrabold px-2.5 py-1 rounded-full ${pPct === 100 ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-700'}">${pPct}%</span>
+                            </div>
+                            <div class="space-y-2">
+                              ${p.items.map(it => `
+                                <label class="flex items-start gap-2.5 p-2 rounded-xl border ${it.done ? 'border-emerald-200 bg-emerald-50/40' : 'border-slate-100 bg-slate-50/40 hover:bg-slate-50'} cursor-pointer text-xs transition">
+                                  <input type="checkbox" class="roadmap-item-chk mt-0.5 accent-emerald-600" data-phase-id="${p.id}" data-item-id="${it.id}" ${it.done ? 'checked' : ''} />
+                                  <span class="${it.done ? 'line-through text-slate-500' : 'text-slate-800 font-medium'} leading-snug">${it.label}</span>
+                                </label>
+                              `).join('')}
+                            </div>
+                          </div>
+                        `;
+                      }).join('')}
+                    </div>
+                  </div>
+                `;
+              })()}
             ` : activeTab === 'scorecard' ? `
               <!-- TAB 2: SCORECARD 9 KECAMATAN & 19 PUSKESMAS -->
               <div class="bg-white rounded-2xl border border-slate-100 p-4 sm:p-5 shadow-sm space-y-4">
@@ -17257,6 +17548,24 @@ ${isKaderScr ? `
         if (expKpiBtn) expKpiBtn.addEventListener('click', () => { openKpiExportModal(); });
         document.querySelectorAll('.audit-tab-btn').forEach(btn => {
           btn.addEventListener('click', () => { appState.auditTab = btn.dataset.atab; renderAppShell(); });
+        });
+        document.querySelectorAll('.roadmap-item-chk').forEach(chk => {
+          chk.addEventListener('change', () => {
+            const phase = (appState.implementationRoadmap || []).find(p => p.id === chk.dataset.phaseId);
+            const item = phase && phase.items.find(i => i.id === chk.dataset.itemId);
+            if (item) {
+              item.done = chk.checked;
+              appState.auditLogs.unshift({
+                actor: roleMeta[appState.activeRole].label,
+                action: item.done ? 'ROADMAP_DONE' : 'ROADMAP_REOPEN',
+                target: `${phase.code} • ${phase.title}`,
+                note: `${item.done ? 'Menandai selesai' : 'Membuka kembali'}: ${item.label}`,
+                time: 'Baru saja'
+              });
+              if (typeof schedulePersistAppState === 'function') schedulePersistAppState();
+              renderAppShell();
+            }
+          });
         });
 
         const dlTplBtn = document.getElementById('btn-download-csv-template');
@@ -19609,7 +19918,7 @@ ${isKaderScr ? `
       'adherenceLogs', 'masterUnits', 'masterFacilities', 'masterProfessions', 'masterStaff',
       'masterMedications', 'masterIcd10', 'masterBarriers', 'masterProtocols', 'masterEquipment',
       'controlDueList', 'waDispatches', 'auditLogs', 'referrals', 'doctorQueue', 'ltfuCases',
-      'kaderSweepingLogs', 'ancVisitDrafts', 'homeVisits', 'screeningRecords', 'importBatches', 'p360TrendIdxByMrn'
+      'kaderSweepingLogs', 'ancVisitDrafts', 'homeVisits', 'screeningRecords', 'importBatches', 'p360TrendIdxByMrn', 'implementationRoadmap'
     ];
     let _gemasStateHydrated = false;
     let _gemasPersistTimer = null;
