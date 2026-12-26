@@ -26,7 +26,6 @@
 ---
 
 ## 1. Ringkasan & Ruang Lingkup
-
 | Aspek | Status | Keterangan |
 | :--- | :--- | :--- |
 | **Web Management & Clinical Operations Dashboard** | **In-Scope** | Aplikasi web responsif (desktop & mobile) dengan *Role-Scoped Sidebar* untuk **8 peran RBAC** internal dan jejaring rujukan. |
@@ -34,8 +33,6 @@
 | **Master Data Terpusat (9 Modul)** | **In-Scope** | *Wilayah & Sasaran*, *Faskes & RS*, *Profesi & Jabatan*, *SDM & Tim Klinis*, *Obat & Suplemen*, *Diagnosis ICD-10*, *Protokol & WA*, *Hambatan LTFU*, dan *Alat & Kalibrasi*. |
 | **WhatsApp Operasional Non-Sensitif** | **In-Scope** | Mode standalone `wa.me` (*click-to-chat*) siap beralih ke `AUTO_GATEWAY`, tanpa memuat diagnosis sensitif (UU PDP). |
 | **Pelaporan 6 KPI & Peta Jalan 4 Fase** | **In-Scope** | Laporan agregat 6 KPI Bulanan (Juknis Bab 9), indikator Kualitas Data (Policy Brief), ekspor CSV, dan tracker 4 Fase Implementasi. |
-| **Aplikasi Mobile Khusus Pasien (Android/iOS)** | **Out-of-Scope** | Seluruh operasional layanan dan komunikasi peserta dikendalikan terpusat dari Web Dashboard. |
-
 ---
 
 ## 2. Masalah yang Diselesaikan (Baseline S1 2026 vs Target 2027)
