@@ -10,7 +10,7 @@
 
 **NEXT GEMAS (2027)** adalah purwarupa *Web-Based Management & Clinical Operations Dashboard* untuk mentransformasi Program GEMAS dari pencatatan berbasis kunjungan (*visit-based*) menjadi sistem pemantauan berbasis populasi dan risiko (*population & risk-based*) dengan alur rujukan tertutup (*closed-loop*), selaras dengan **Juknis Implementasi Klinis** dan **Policy Brief 6 Domain**.
 
-![Hero Banner NEXT GEMAS 2027](docs/screenshots/hero-banner.png)
+![Hero Banner NEXT GEMAS 2027](docs/screenshots/hero-banner.svg)
 
 ---
 
